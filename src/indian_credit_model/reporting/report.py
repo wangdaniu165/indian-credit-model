@@ -11,6 +11,17 @@ _DISCLAIMER = (
     "pool performance). It is not real borrower data."
 )
 
+_NOT_VALIDATED = (
+    "This model calibrates only **three parameters** to real public data — the "
+    "consumer default level (RBI retail GNPA), the SME default level (RBI industry "
+    "GNPA), and the prepayment level (securitization pool CPR). Every other "
+    "parameter is an **assumed default with no data behind it**: the roll rates "
+    "(30→60, 30→cure, 60→90, 60→cure), the seasoning curve, the credit-score→default "
+    "sensitivity, and LGD. \"PASSED\" therefore means only that the synthetic book "
+    "reproduces the three calibrated anchors — it does **not** validate the "
+    "loan-level risk dynamics."
+)
+
 
 def _md_table(df: pd.DataFrame) -> str:
     cols = list(df.columns)
@@ -34,7 +45,15 @@ def write_report(report: ValidationReport, out_dir: str) -> str:
         lines.append(_md_table(report.comparisons))
     else:
         lines.append("_no comparisons_")
-    lines += ["", f"**Overall:** {'PASSED' if report.passed else 'FAILED'}", ""]
+    lines += [
+        "",
+        f"**Calibrated anchors:** {'reproduced within tolerance' if report.passed else 'FAILED'}.",
+        "",
+        "## What is NOT validated (assumed parameters)",
+        "",
+        "> " + _NOT_VALIDATED,
+        "",
+    ]
 
     path = os.path.join(out_dir, "report.md")
     with open(path, "w", encoding="utf-8") as f:

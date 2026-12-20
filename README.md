@@ -49,6 +49,24 @@ streamlit run app.py                  # interactive dashboard
 | Prepayment CPR (annual) | ~12% | ICRA PL PTC |
 | LGD | ~70% | Securitization severity |
 
+## What's calibrated vs assumed
+
+Only **three parameters** are fitted to real public data; the rest are assumed defaults with no data behind them:
+
+| Parameter | Status | Source |
+|-----------|--------|--------|
+| Consumer default level | ✅ calibrated | RBI retail GNPA 0.96% |
+| SME default level | ✅ calibrated | RBI industry GNPA 1.48% |
+| Prepayment level | ✅ calibrated | Securitization pool CPR 12% |
+| Roll rates (30→60, 30→cure, 60→90, 60→cure) | ❌ assumed (0.5 / 0.3 / 0.7 / 0.2) | no public migration data |
+| Seasoning curve | ❌ assumed | no public vintage data |
+| Credit-score → default sensitivity | ❌ assumed | bureau score-band data is gated |
+| LGD (0.70 consumer / 0.65 SME) | ❌ assumed | no public recovery data |
+| Bureau 90+ dpd, collection efficiency | ❌ sourced, not fitted | gated PDF / not reproducible |
+| Origination feature distributions | ❌ assumed | no loan-level public data |
+
+So "validation PASSED" means only that the synthetic book reproduces the three aggregate anchors — it does **not** validate the loan-level risk dynamics.
+
 ## Limitations
 
 - Synthetic data — not a real calibration of Indian borrower risk.
