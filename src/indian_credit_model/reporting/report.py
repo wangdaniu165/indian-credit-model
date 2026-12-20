@@ -1,0 +1,42 @@
+"""Markdown validation report with an honesty disclaimer."""
+import os
+
+import pandas as pd
+
+from indian_credit_model.data_structures import ValidationReport
+
+_DISCLAIMER = (
+    "This portfolio is **synthetic** loan-level data calibrated to real public "
+    "Indian benchmarks (RBI GNPA, credit-bureau delinquency, and securitization "
+    "pool performance). It is not real borrower data."
+)
+
+
+def _md_table(df: pd.DataFrame) -> str:
+    cols = list(df.columns)
+    header = "| " + " | ".join(str(c) for c in cols) + " |"
+    sep = "| " + " | ".join("---" for _ in cols) + " |"
+    rows = ["| " + " | ".join(str(r[c]) for c in cols) + " |" for _, r in df.iterrows()]
+    return "\n".join([header, sep] + rows)
+
+
+def write_report(report: ValidationReport, out_dir: str) -> str:
+    os.makedirs(out_dir, exist_ok=True)
+    lines = [
+        "# Indian Consumer Credit Model — Validation Report",
+        "",
+        "> " + _DISCLAIMER,
+        "",
+        "## Anchor reproduction",
+        "",
+    ]
+    if report.comparisons is not None and len(report.comparisons):
+        lines.append(_md_table(report.comparisons))
+    else:
+        lines.append("_no comparisons_")
+    lines += ["", f"**Overall:** {'PASSED' if report.passed else 'FAILED'}", ""]
+
+    path = os.path.join(out_dir, "report.md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    return path
