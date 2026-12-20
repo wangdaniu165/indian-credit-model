@@ -1,8 +1,8 @@
-"""Download RBI sectoral GNPA anchors from the RBIH DBIE data API.
+"""Download RBI sectoral GNPA data from the RBIH DBIE data API.
 
 Fetches the "Major Sectoral" tab of RBI DBIE Report 1221 (quarterly, bank-wise
 and bank-group-wise), extracts the "All Scheduled Commercial Banks" aggregate
-row, and returns the latest Retail (consumer) and Industry (SME) GNPA ratios.
+series, and derives the Retail (consumer) and Industry (SME) GNPA anchors.
 """
 import json
 import urllib.request
@@ -11,6 +11,20 @@ import pandas as pd
 
 API_BASE = "https://data-api.dbie.rbihub.in"
 TABLE = "financial_sector/r1221_variables_to_be_published_bank_and_bank_group_wise_for_pu"
+
+# output column -> source cell in the "Major Sectoral" aggregate row
+_SECTOR_GNPA_PCT = {
+    "total_gnpa_pct": "c5",
+    "agriculture_gnpa_pct": "c14",
+    "industry_gnpa_pct": "c17",
+    "services_gnpa_pct": "c20",
+    "retail_gnpa_pct": "c23",
+    "housing_gnpa_pct": "c29",
+    "auto_gnpa_pct": "c32",
+    "credit_card_gnpa_pct": "c35",
+    "education_gnpa_pct": "c38",
+    "other_retail_gnpa_pct": "c41",
+}
 
 
 def _fetch_major_sectoral() -> pd.DataFrame:
@@ -39,26 +53,54 @@ def _to_float(v):
     return float(str(v).replace(",", ""))
 
 
-def fetch_rbi_anchors() -> dict:
+def fetch_sectoral_series() -> pd.DataFrame:
+    """Return the quarterly sectoral GNPA series (percent) for All SCBs."""
     df = _fetch_major_sectoral()
     df["period"] = df["c1"].replace("", pd.NA).ffill()
     agg = df[df["c2"].astype(str).str.upper() == "ALL SCHEDULED COMMERCIAL BANKS"].copy()
-    agg["retail"] = agg["c23"].apply(_to_float)
-    agg["industry"] = agg["c17"].apply(_to_float)
-    # The source file is ordered newest-first; sort by parsed period for safety.
-    agg["_dt"] = pd.to_datetime(agg["period"], format="%d/%m/%Y", errors="coerce")
-    agg = agg.dropna(subset=["retail", "_dt"]).sort_values("_dt", ascending=False)
 
-    latest = agg.iloc[0]
-    consumer = latest["retail"] / 100.0
+    out = pd.DataFrame({"period": agg["period"].values})
+    for name, col in _SECTOR_GNPA_PCT.items():
+        out[name] = agg[col].apply(_to_float).values
+
+    out["_dt"] = pd.to_datetime(out["period"], format="%d/%m/%Y", errors="coerce")
+    out = out.dropna(subset=["_dt"]).sort_values("_dt")
+    out["period"] = out["_dt"].dt.strftime("%Y-%m-%d")
+    return out.drop(columns=["_dt"]).reset_index(drop=True)
+
+
+def fetch_rbi_anchors() -> dict:
+    s = fetch_sectoral_series()
+    latest = s.iloc[-1]
+    consumer = latest["retail_gnpa_pct"] / 100.0
     as_of = str(latest["period"])
-
-    industry_rows = agg.dropna(subset=["industry"])
-    sme = float(industry_rows.iloc[0]["industry"]) / 100.0
-
+    sme_rows = s.dropna(subset=["industry_gnpa_pct"])
+    sme = float(sme_rows.iloc[-1]["industry_gnpa_pct"]) / 100.0
     return {
         "consumer_gnpa_ratio": consumer,
         "sme_gnpa_ratio": sme,
         "as_of": as_of,
         "source": "RBI DBIE Report 1221 (Major Sectoral) via RBIH data API",
     }
+
+
+def save_sectoral_series(path: str) -> pd.DataFrame:
+    s = fetch_sectoral_series()
+    s.to_csv(path, index=False)
+    return s
+
+
+def refresh_anchor_csvs(consumer_path: str, sme_path: str) -> dict:
+    """Update the gnpa_ratio rows of the committed anchor CSVs from live RBI data."""
+    a = fetch_rbi_anchors()
+    for path, value, src in [
+        (consumer_path, a["consumer_gnpa_ratio"], "RBI DBIE Report 1221 (Major Sectoral) - Retail Loans"),
+        (sme_path, a["sme_gnpa_ratio"], "RBI DBIE Report 1221 (Major Sectoral) - Industry (SME proxy)"),
+    ]:
+        df = pd.read_csv(path)
+        mask = df["metric"] == "gnpa_ratio"
+        df.loc[mask, "value"] = value
+        df.loc[mask, "as_of"] = a["as_of"]
+        df.loc[mask, "source"] = src
+        df.to_csv(path, index=False)
+    return a

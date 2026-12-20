@@ -11,7 +11,11 @@ import os
 import numpy as np
 
 from indian_credit_model.anchors.anchor_store import load_anchor_table
-from indian_credit_model.anchors.rbi_fetcher import fetch_rbi_anchors
+from indian_credit_model.anchors.rbi_fetcher import (
+    fetch_rbi_anchors,
+    refresh_anchor_csvs,
+    save_sectoral_series,
+)
 from indian_credit_model.data_structures import Segment, SynthesisConfig
 from indian_credit_model.pd_model.scorecard import fit_scorecard
 from indian_credit_model.prepayment.cpr_model import fit_cpr
@@ -90,12 +94,14 @@ def _cmd_report(args):
 
 def _cmd_download_anchors(args):
     out = _ensure(args.out)
-    anchors = fetch_rbi_anchors()
+    series = save_sectoral_series("data/rbi_sectoral_gnpa.csv")
+    anchors = refresh_anchor_csvs("data/anchors_consumer.csv", "data/anchors_sme.csv")
     with open(os.path.join(out, "anchors.json"), "w") as f:
         json.dump(anchors, f)
     print(f"consumer_gnpa_ratio={anchors['consumer_gnpa_ratio']:.4f} "
           f"sme_gnpa_ratio={anchors['sme_gnpa_ratio']:.4f} "
-          f"as_of={anchors['as_of']} -> {out}/anchors.json")
+          f"as_of={anchors['as_of']} -> data/rbi_sectoral_gnpa.csv "
+          f"({len(series)} quarters) + anchor CSVs refreshed")
 
 
 def main(argv=None):
