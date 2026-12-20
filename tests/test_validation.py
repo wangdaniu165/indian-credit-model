@@ -17,3 +17,9 @@ def test_validate_fails_on_wrong_anchor(calibrated_port):
     anchors = AnchorTable(points=[AnchorPoint("consumer", "gnpa_ratio", 0.50, "test", "2025-03")])
     rep = validate(calibrated_port, anchors, {})
     assert not rep.passed
+
+
+def test_validate_fails_on_missing_anchor(calibrated_port):
+    anchors = AnchorTable(points=[])
+    rep = validate(calibrated_port, anchors, {})
+    assert not rep.passed

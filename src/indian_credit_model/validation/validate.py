@@ -27,6 +27,14 @@ def validate(portfolio: PortfolioData, anchors: AnchorTable, models: dict) -> Va
         try:
             target = anchors.get(segment, metric)
         except KeyError:
+            # Missing anchor → the gate cannot verify this metric → fail loudly.
+            comparisons.append({
+                "metric": metric,
+                "anchor": None,
+                "synthetic": synthetic,
+                "rel_error": None,
+                "within_tolerance": False,
+            })
             return
         rel = abs(synthetic - target) / target if target != 0 else float("inf")
         comparisons.append({
@@ -41,6 +49,6 @@ def validate(portfolio: PortfolioData, anchors: AnchorTable, models: dict) -> Va
     check("prepayment_cpr_annual", fit_cpr(panel).annual_cpr)
 
     comparisons_df = pd.DataFrame(comparisons)
-    passed = bool(comparisons_df["within_tolerance"].all()) if len(comparisons_df) else True
+    passed = bool(comparisons_df["within_tolerance"].all())
 
     return ValidationReport(comparisons=comparisons_df, passed=passed, diagnostics={})
