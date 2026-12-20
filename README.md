@@ -53,6 +53,7 @@ streamlit run app.py                  # interactive dashboard
 
 - Synthetic data — not a real calibration of Indian borrower risk.
 - LGD is parameterized (not modeled); collection efficiency is not part of the automated validation gate (it requires a cash-flow/payment model).
+- SME GNPA uses the RBI **Industry** sector (1.48%, live) as a proxy — the public structured API has no dedicated MSME NPA breakdown, and MSME-specific GNPA runs materially higher (~5–8%).
 - "Simple" scope: roll-rate Markov + logistic regression, deliberately not gradient boosting.
 
 Sources: RBI DBIE (dbie.rbi.org.in) · ICRA/CRISIL/CARE pool-performance reports · Sa-Dhan / MFIN microfinance reports.
