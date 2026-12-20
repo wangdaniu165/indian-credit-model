@@ -11,6 +11,7 @@ import os
 import numpy as np
 
 from indian_credit_model.anchors.anchor_store import load_anchor_table
+from indian_credit_model.anchors.rbi_fetcher import fetch_rbi_anchors
 from indian_credit_model.data_structures import Segment, SynthesisConfig
 from indian_credit_model.pd_model.scorecard import fit_scorecard
 from indian_credit_model.prepayment.cpr_model import fit_cpr
@@ -23,7 +24,7 @@ from indian_credit_model.validation.validate import validate
 
 _DEFAULT_ANCHORS = "data/anchors_consumer.csv"
 _DEFAULT_SEED = 42
-_DEFAULT_N_LOANS = 50000
+_DEFAULT_N_LOANS = 80000
 
 
 def _ensure(out: str) -> str:
@@ -87,6 +88,16 @@ def _cmd_report(args):
     print(f"report -> {path}")
 
 
+def _cmd_download_anchors(args):
+    out = _ensure(args.out)
+    anchors = fetch_rbi_anchors()
+    with open(os.path.join(out, "anchors.json"), "w") as f:
+        json.dump(anchors, f)
+    print(f"consumer_gnpa_ratio={anchors['consumer_gnpa_ratio']:.4f} "
+          f"sme_gnpa_ratio={anchors['sme_gnpa_ratio']:.4f} "
+          f"as_of={anchors['as_of']} -> {out}/anchors.json")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="icr")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -118,6 +129,10 @@ def main(argv=None):
     p.add_argument("--anchors", default=_DEFAULT_ANCHORS)
     p.add_argument("--out", default="output")
     p.set_defaults(func=_cmd_report)
+
+    p = sub.add_parser("download-anchors")
+    p.add_argument("--out", default="output")
+    p.set_defaults(func=_cmd_download_anchors)
 
     args = parser.parse_args(argv)
     args.func(args)

@@ -1,14 +1,15 @@
 # tests/test_validation.py
+import pathlib
+
+from indian_credit_model.anchors.anchor_store import load_anchor_table
 from indian_credit_model.validation.validate import validate
 from indian_credit_model.data_structures import AnchorPoint, AnchorTable
 
+_ANCHORS = pathlib.Path(__file__).resolve().parent.parent / "data" / "anchors_consumer.csv"
+
 
 def test_validate_passes_on_calibrated(calibrated_port):
-    anchors = AnchorTable(points=[
-        AnchorPoint("consumer", "gnpa_ratio", 0.012, "test", "2025-03"),
-        AnchorPoint("consumer", "collection_efficiency", 0.90, "test", "2025-09"),
-        AnchorPoint("consumer", "prepayment_cpr_annual", 0.12, "test", "2025-09"),
-    ])
+    anchors = load_anchor_table(str(_ANCHORS))  # validate against the real anchor CSV
     rep = validate(calibrated_port, anchors, {})
     assert rep.passed
 

@@ -29,5 +29,5 @@ def calibrated_port():
     rng = np.random.default_rng(7)
     cfg = SynthesisConfig(n_months=120, segment=Segment.CONSUMER)
     params = calibrate(anchors, cfg, rng)
-    orig = generate_originations(50000, Segment.CONSUMER, rng)
+    orig = generate_originations(80000, Segment.CONSUMER, rng)
     return simulate_portfolio(orig, params, cfg, rng)

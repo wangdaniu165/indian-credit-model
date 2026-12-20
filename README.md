@@ -16,7 +16,7 @@ anchors (real benchmarks)  →  synthesis (rolling-origination Markov portfolio,
                                    →  logistic scorecard (PD at origination)
                                    →  prepayment (competing-risk CPR)
                                    →  loss (EL = PD × EAD × LGD)
-                                   →  validation (anchor reproduction within ±10%)
+                                   →  validation (anchor reproduction within ±20%)
 ```
 
 - **Default** is defined at **60+ days past due**; 90+ dpd is the GNPA-aligned severe bucket.
@@ -27,7 +27,8 @@ anchors (real benchmarks)  →  synthesis (rolling-origination Markov portfolio,
 ```bash
 pip install -e ".[dev]"
 
-icr generate --n-loans 50000          # synthesize a portfolio → output/
+icr download-anchors                  # fetch live RBI sectoral GNPA → output/anchors.json
+icr generate --n-loans 80000          # synthesize a portfolio → output/
 icr calibrate                         # fit synthesis params to anchors → output/params.json
 icr run-models                        # fit roll-rate + scorecard + CPR → output/models.json
 icr validate                          # anchor-reproduction gate → output/validation.csv
@@ -42,7 +43,7 @@ streamlit run app.py                  # interactive dashboard
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| Retail GNPA ratio | ~1.2% | RBI DBIE |
+| Retail GNPA ratio | ~0.96% (live, Jun 2026) | RBI DBIE Report 1221 via RBIH data API |
 | Bureau 90+ dpd | ~2% | CIBIL industry report |
 | Collection efficiency | ~90% | ICRA pool performance |
 | Prepayment CPR (annual) | ~12% | ICRA PL PTC |

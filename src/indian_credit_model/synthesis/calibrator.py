@@ -11,7 +11,7 @@ from indian_credit_model.prepayment.cpr_model import fit_cpr
 from indian_credit_model.synthesis.origination import generate_originations
 from indian_credit_model.synthesis.simulator import simulate_portfolio
 
-_N_CAL = 25000
+_N_CAL = 50000
 _BISECT_ITERS = 10
 
 

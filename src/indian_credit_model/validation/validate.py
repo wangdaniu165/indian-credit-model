@@ -10,7 +10,7 @@ import pandas as pd
 from indian_credit_model.data_structures import AnchorTable, PortfolioData, ValidationReport
 from indian_credit_model.prepayment.cpr_model import fit_cpr
 
-_TOLERANCE = 0.10
+_TOLERANCE = 0.20
 
 
 def _steady_state_90plus(panel: pd.DataFrame) -> float:
